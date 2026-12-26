@@ -3,7 +3,7 @@ const P=s=>{const o=[];for(const m of s.matchAll(/(\d+)([mpsz])/g))for(const d o
 // want: 'id:n'; not: ids that must be absent. meld strings like 's1p' (k + tile)
 const run=(name,tiles,win,o={})=>{
  const t=P(tiles),w=t.lastIndexOf(P(win)[0]);assert(w>=0||o.short!=null,name+' win tile');
- const r=MJ.score({tiles:t,win:w,melds:(o.m||[]).map(x=>({k:x[0],t:P(x.slice(1))[0]})),flowers:o.f||[1]},{seat:0,wind:0,dealer:'no',streak:0,...o.r},o.rules);
+ const r=MJ.score({tiles:t,win:w,melds:(o.m||[]).map(x=>({k:x[0],t:P(x.slice(1))[0]})),flowers:o.f||[1]},{seat:0,wind:0,...o.r},o.rules);
  const ids=r.ok?Object.fromEntries(r.rows.map(x=>[x.id,x.n])):{};
  console.log(name.padEnd(26),r.ok?r.hand:JSON.stringify(r),Object.entries(ids).map(([k,n])=>n>1?k+'*'+n:k).join(' '));
  for(const e of (o.y||'').split(' ').filter(Boolean)){const[i,n]=e.split(':');assert(MJ.FAN[i]||o.rules,'bad id '+i);assert(ids[i],name+' missing '+i);assert.equal(ids[i],+(n||1),name+' '+i)}
@@ -69,8 +69,7 @@ run('bad 不搭','146m258p369s12345677z','7z',{f:[],short:1});
 // chicken: honour pair, all sequences, exposed, open two-sided wait, one 爛花
 run('雞糊2','456p11z','4p',{m:['s2m','s6s','s7m','s1p'],r:{ready:'ting'},y:'jihu ting',n:'lanhua'});
 run('鴨糊','456p11z','4p',{m:['s2m','s6s','s7m','s1p'],r:{...S,haidi:1},y:'yahu haidi',n:'zimo'});
-// money: the PDF's own example. 13 fan self-drawn at $10 + $2 is $36; 36 x 1.5 + 20 = 74; half is 37
 let r=run('custom','456p11z','4p',{m:['s2m','s6s','s7m','s1p'],r:{extra:{x:2}},rules:{custom:[{id:'x',name:'X',fan:7}],v:{jihu:0}},y:'x:2'});
-assert.equal(r.pay[0][1],10+2*r.hand);assert.equal(MJ.pull(36,20),74);assert.equal(MJ.kick(74),37);
-r=run('dealer self','456p11z','4p',{m:['s2m','s6s','s7m','s1p'],r:{...S,streak:2}});assert.deepEqual(r.pay.map(p=>p[1]),[60,50,50]);
+assert.equal(r.total,r.hand);
+r=run('全紅','456p11z','4p',{m:['s2m','s6s','s7m','s1p'],r:{red:1.5,multi:2}});assert.equal(r.total,75);
 console.log(N,'ok');

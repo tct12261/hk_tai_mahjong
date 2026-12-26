@@ -179,7 +179,6 @@ const MJ = (() => {
   ];
   const FAN = {}, DEF = {};
   for (const [, rows] of GROUPS) for (const r of rows) { FAN[r[0]] = r; DEF[r[0]] = r[3]; }
-  const SETTINGS = { base: 10, rate: 2, dealer: 1, streak: 2 };
   // Extras that are paid on top of 雞糊 and 鴨糊 and do not spoil them.
   const BONUS = new Set(['ting', 'mqting', '叫糊嗰陣宣告咗叮牌', 'shiding', 'paoma', 'tianting', 'diting', 'ting4', 'ting7', 'ting10', 'tianhu', 'dihu', 'renhu',
     'sizi', 'qizi', 'shizi', 'shuangxiang', 'sanxiang', 'fan2', 'fan3', 'haidi', 'hedi', 'qianggang']);
@@ -235,10 +234,10 @@ const MJ = (() => {
 
   // hand:  {tiles, win (index into tiles), melds:[{k:'s'上|'t'碰|'g'明槓|'a'暗槓, t}], flowers:[0-7]}
   // round: {self, seat, wind, ready:''|'ting'|'tian'|'di', readyN:0|4|7|10, jishi, shiding, paoma, speed:'' or a pattern id,
-  //         haidi, hedi, qiang, multi:0|2|3, back:0|2|3, hua, gang, red:1|1.5|2, dealer:'won'|'pays'|'no', streak, extra:{id:n}}
-  // rules: {v:{id:fan}, s:{base,rate,dealer,streak}, custom:[{id,name,fan}]}
+  //         haidi, hedi, qiang, multi:0|2|3, back:0|2|3, hua, gang, red:1|1.5|2, extra:{id:n}}
+  // rules: {v:{id:fan}, custom:[{id,name,fan}]}
   function score(hand, round, rules = {}) {
-    const V = { ...DEF, ...(rules.v || {}) }, R = { ...SETTINGS, ...(rules.s || {}) };
+    const V = { ...DEF, ...(rules.v || {}) };
     const need = 5 - hand.melds.length, size = need * 3 + 2;
     if (hand.tiles.length !== size) return { ok: false, short: size - hand.tiles.length };
     const winTile = hand.tiles[hand.win], c = tally(hand.tiles), self = !!round.self;
@@ -535,16 +534,9 @@ const MJ = (() => {
     }
     if (!best) return { ok: false, short: 0 };
     best.sort((a, b) => b.fan - a.fan);
-    const fan = sum(best), red = round.red || 1, bonus = R.dealer + R.streak * (round.streak | 0);
-    const involved = round.dealer === 'won' || (!self && round.dealer === 'pays');
-    const full = b => Math.ceil((fan + b) * red), money = b => R.base + full(b) * R.rate;
-    const pay = !self ? [['出銃嗰家', money(involved ? bonus : 0)]]
-      : round.dealer === 'won' ? [1, 2, 3].map(i => ['閒家' + '一二三'[i - 1], money(bonus)])
-      : [['莊家', money(bonus)], ['閒家一', money(0)], ['閒家二', money(0)]];
-    return { ok: true, rows: best, hand: fan, bonus: involved ? bonus : 0, total: full(involved ? bonus : 0), pay, win: pay.reduce((a, p) => a + p[1], 0) };
+    const fan = sum(best);
+    return { ok: true, rows: best, hand: fan, total: Math.ceil(fan * (round.red || 1)) };
   }
-  // 拉: what was owed grows by half, then this hand is added. 踢半: half is let off.
-  const pull = (owed, now) => Math.ceil(owed * 1.5 + now), kick = owed => Math.ceil(owed / 2);
-  return { GROUPS, FAN, DEF, SETTINGS, score, pull, kick, suit, num, canSeq, tally };
+  return { GROUPS, FAN, DEF, score, suit, num, canSeq, tally };
 })();
 if (typeof module !== 'undefined') module.exports = MJ;
