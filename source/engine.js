@@ -3,7 +3,7 @@
 // Flowers are kept apart: 0-3 春夏秋冬, 4-7 梅蘭菊竹.
 const MJ = (() => {
   // [id, name, what it means, fan]. A fan of 0 switches the pattern off.
-  // House rule: 雙響 is 10 fan here, where the PDF has 5.
+  // House rules that differ from the PDF: 雙響 10 (PDF 5), 三響 20 (10), 天糊 120 (100), 地糊 100 (80), 人糊 80 (60).
   // Ids ending _o / _c are the 明 (some sets exposed) and 暗 (all in hand) versions.
   const oc = (id, name, desc, o, c) => [[id + '_o', '明' + name, desc + '，有上牌', o], [id + '_c', '暗' + name, desc + '，全部喺手', c]];
   const steps = (id, name, desc, a) => a.map((v, i) => [id + (i + 1), name + ' ×' + (i + 1), desc + '，連續 ' + (i + 1) + ' 次', v]);
@@ -43,14 +43,14 @@ const MJ = (() => {
       ['ting4', '四子叮', '打第 4 隻或之前叮牌', 20],
       ['ting7', '七子叮', '打第 7 隻或之前叮牌', 10],
       ['ting10', '十子叮', '打第 10 隻或之前叮牌', 5],
-      ['tianhu', '天糊', '莊家開牌即糊', 100],
-      ['dihu', '地糊', '閒家食莊家打出嘅第一隻牌', 80],
-      ['renhu', '人糊', '第一巡冇人上碰槓就糊', 60],
+      ['tianhu', '天糊', '莊家開牌即糊', 120],
+      ['dihu', '地糊', '閒家食莊家打出嘅第一隻牌', 100],
+      ['renhu', '人糊', '第一巡冇人上碰槓就糊', 80],
       ['sizi', '四子內', '第 4 隻或之前糊', 40],
       ['qizi', '七子內', '第 7 隻或之前糊', 20],
       ['shizi', '十子內', '第 10 隻或之前糊', 10],
       ['shuangxiang', '雙響', '一炮兩響，兩家贏家各自加', 10],
-      ['sanxiang', '三響', '一炮三響，三家贏家各自加', 10],
+      ['sanxiang', '三響', '一炮三響，三家贏家各自加', 20],
       ['fan2', '反雙響', '出咗雙響之後，下一鋪自摸', 10],
       ['fan3', '反三響', '出咗三響之後，下一鋪自摸', 20],
       ['haidi', '海底撈月', '自摸最後一隻牌', 20],
