@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<title>港式台牌計番</title>
+<meta name="claude:search" content="港式台灣牌計番機 (Hong Kong-style Taiwan mahjong fan calculator) in Cantonese, made for phones. Tap illustrated tiles to enter a 17-tile winning hand, say how it was won, and read the fan breakdown and what each player pays, including 拉 and 踢半. A second view lists every pattern with an editable fan value and lets you add house rules. Ivory tiles on a jade felt table.">
+<meta name="description" content="撳牌入手牌，即刻計番、計錢、計拉踢。番數可以自己改。">
+<meta property="og:title" content="港式台牌計番">
+<meta property="og:description" content="撳牌入手牌，即刻計番、計錢、計拉踢。">
+<meta name="theme-color" content="#0e6450">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="台牌計番">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:MJKai;src:url(data:font/woff2;base64,__KAI__) format("woff2")}
+:root{color-scheme:light dark;--felt:light-dark(#0e6450,#0a3a2f);--deep:light-dark(#084234,#06241d);--card:light-dark(#fffdf6,#12241e);--ink:light-dark(#17231f,#eef3ea);--soft:light-dark(#5c6963,#a4b5ac);--line:light-dark(#e3dfd0,#294038);--fill:light-dark(#f1ecdd,#1c342c);--red:light-dark(#b81c27,#ff8078);--slab:#b81c27}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 -apple-system,"PingFang HK","Noto Sans HK","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.felt :focus-visible,.board :focus-visible{outline-color:#fff}
+.wrap{max-width:1120px;margin:auto;padding-inline:16px}
+.felt{color:#fff;padding-block:16px 4px;background:radial-gradient(120% 130% at 50% 0,light-dark(#17806a,#11594a),transparent 72%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 30px/1.1 MJKai,"Kaiti TC",serif;margin:0;letter-spacing:.02em}
+h2{font-size:20px;line-height:1.2;margin:0 0 10px}
+h3{font-size:15px;font-weight:600;margin:18px 0 7px}
+p{margin:6px 0;max-width:68ch}
+.card{background:var(--card);border-radius:18px;padding:18px 16px;margin-top:14px;box-shadow:0 3px 0 var(--deep)}
+.seg{display:flex;gap:3px;background:var(--fill);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:44px;padding:4px 6px;line-height:1.15}
+.seg [aria-pressed=true]{background:var(--slab);color:#fff;font-weight:600}
+.felt .seg,.board .seg{background:var(--deep);color:#fff}
+.felt .seg [aria-pressed=true],.board .seg [aria-pressed=true]{background:#fffdf6;color:#084234}
+.felt .seg button{white-space:nowrap;padding-inline:14px}
+#hand{margin-top:14px;min-height:112px;padding:14px 12px 12px;border-radius:16px;background:var(--deep);box-shadow:inset 0 3px 8px #0006;align-content:end}
+.tiles{display:flex;flex-wrap:wrap;gap:8px 3px;align-items:end}
+.tile{border:0;padding:0;background:none;width:33px;display:block;border-radius:5px;transition:transform .12s}
+.tile svg,.meld svg{display:block;width:100%;height:auto}
+.tile:active:not(:disabled){transform:translateY(2px)}
+.meld{display:flex;gap:1px;border:0;background:#fff2;border-radius:8px;padding:4px;align-items:end;margin-right:5px}
+.meld small{font-size:13px;padding:0 3px;color:#fff;align-self:center}
+.meld span{width:28px;display:block}
+.tile.sel{transform:translateY(-6px);outline:3px solid #fff;outline-offset:1px}
+.meld.sel{outline:3px solid #fff}
+.won{margin-left:8px;display:grid;justify-items:center;gap:3px}
+.won i{font-style:normal;font-size:13px;line-height:1.35;background:var(--slab);color:#fff;border-radius:6px;padding:0 7px}
+#status{font-weight:600;min-height:24px;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:6px 16px}
+.felt .btn{background:var(--deep);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.45}
+.btn.go{background:var(--slab)!important;color:#fff;border-color:transparent;font-weight:600}
+.board{color:#fff;padding-top:14px}.board .note{color:light-dark(#d5e8df,#a9c4b8)}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px 4px;margin-top:10px}
+.pad .tile{width:100%}
+.pad .tile:disabled{opacity:.34}
+.pad .gap{grid-column:1/-1;height:4px}
+.pad .on{transform:translateY(-4px)}.pad .on svg{outline:3px solid #ff6f68;border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:0;background:var(--fill);border-radius:12px;min-height:44px;padding:4px 14px}
+.chips [aria-pressed=true]{background:var(--slab);color:#fff;font-weight:600}
+.step{display:inline-flex;align-items:center;background:var(--fill);border-radius:12px;min-height:44px}
+.step button{width:44px;height:44px;font-size:21px;padding:0}
+.step b{min-width:22px;text-align:center}.step span{padding-left:14px}
+.sum{background:var(--slab);color:#fff;border-radius:14px;padding:16px 18px}
+.big{font-size:60px;line-height:1;font-weight:800}.big span{font:700 38px MJKai,serif;margin-left:6px}
+.wait{background:var(--fill);border-radius:14px;padding:12px 16px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list strong{font-size:17px}
+.list small,.rule small{display:block;color:var(--soft);font-size:14px;line-height:1.4}
+.list b{font-size:22px;color:var(--red)}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+input{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:6px 10px;width:100%;font-size:16px}
+.pay output{grid-column:1/-1;color:var(--soft);font-size:15px}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rule input{text-align:right}
+.rule.mod input{border-color:var(--red);color:var(--red);font-weight:700}
+.rule.off strong{text-decoration:line-through;color:var(--soft)}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sets label{font-size:15px}
+.note{color:var(--soft);font-size:15px}
+#reads{padding-left:20px;margin:0}#reads li{margin:6px 0}
+.bar{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom,0px));z-index:5}
+.bar button{width:100%;border:0;border-radius:16px;background:var(--slab);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 18px;min-height:60px;text-align:left;box-shadow:0 4px 18px #0007}
+.bar b{font-size:28px;line-height:1.1;white-space:nowrap}
+.two{column-gap:40px}
+@media(min-width:900px){.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:0 24px;align-items:start}.two{columns:2}.two .rule,.two li{break-inside:avoid}#hand .tile{width:46px}.meld span{width:38px}.bar{display:none}body{padding-bottom:40px}.sets{grid-template-columns:repeat(4,1fr)}h1{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+html{scroll-padding-top:12px}
+</style>
+</head>
+<body>
+<div id="defs"></div>
+<header class="felt"><div class="wrap">
+  <div class="top"><h1>港式台牌計番</h1>
+    <div class="seg" role="group" aria-label="頁面"><button id="tab-calc" aria-pressed="true">計番</button><button id="tab-rules" aria-pressed="false">番表</button></div></div>
+  <div id="table">
+    <div id="hand" class="tiles" aria-label="你手牌"></div>
+    <div id="status" role="status"></div>
+    <div class="row" id="acts"></div>
+  </div>
+</div></header>
+
+<main class="wrap" id="calc">
+  <div class="cols"><div>
+    <div class="board"><div class="seg" id="mode" role="group" aria-label="加牌方式"></div>
+    <p class="note" id="modehelp"></p>
+    <div class="pad" id="pad"></div></div>
+    <div class="card" id="round"></div>
+  </div><div>
+    <div class="card" id="result"><h2>計番結果</h2><div id="out"></div></div>
+  </div></div>
+</main>
+
+<main class="wrap" id="rules" hidden>
+  <div class="card">
+  <h2>番表設定</h2>
+  <p>番數跟物華港式台牌番表 2026ver。撳個數字就改到，填 0 即係唔計。</p>
+  <p class="note" id="sync" role="status">載入緊你嘅番表…</p>
+  </div>
+  <fieldset id="edit" disabled style="border:0;padding:0;margin:0">
+    <div class="card"><h2>錢同莊</h2>
+    <div class="sets">
+      <label>一底（$）<input id="s-base" inputmode="decimal"></label>
+      <label>一番（$）<input id="s-rate" inputmode="decimal"></label>
+      <label>莊（番）<input id="s-dealer" inputmode="numeric"></label>
+      <label>每次連莊加（番）<input id="s-streak" inputmode="numeric"></label>
+    </div></div>
+    <div class="card"><h2>自訂番種</h2>
+    <p class="note">番表冇嘅玩法喺呢度加，計番嗰頁就會有得揀。</p>
+    <div id="custom"></div>
+    <div class="row"><input id="new-name" placeholder="番種名" aria-label="番種名" style="flex:2 1 130px;width:auto"><input id="new-fan" inputmode="numeric" placeholder="番數" aria-label="番數" style="flex:1 1 64px;width:auto"><button class="btn go" id="new-add">加</button></div></div>
+    <div class="card"><h2>全部番種</h2>
+    <input id="find" type="search" placeholder="搵番種，例如：清龍、眼、槓" aria-label="搵番種">
+    <div class="two" id="table-rules"></div>
+    <div class="row"><button class="btn" id="reset">還原做原本番數</button></div></div>
+  </fieldset>
+  <div class="card"><h2>現金賞罰</h2>
+  <p class="note">即場收錢，唔會計入手牌番數，淨係俾你參考。</p>
+  <ul class="list two" id="cash"></ul></div>
+  <div class="card"><h2>番表冇寫清楚嘅位點計</h2>
+  <ul id="reads"></ul></div>
+</main>
+
+<div class="bar" id="bar"><button id="jump"><span id="bar-l"></span><b id="bar-r"></b></button></div>
+
+<script>
+__TILES__</script>
+<script>
+__ENGINE__</script>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const CN = '一二三四五六七八九', HON = '東南西北中發白', FLO = '春夏秋冬梅蘭菊竹';
+const nameOf = t => t < 27 ? CN[t % 9] + '萬筒索'[Math.floor(t / 9)] : HON[t - 27];
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString('en-US');
+
+/* tile faces */
+$('defs').innerHTML = TILES.defs;
+const tileSvg = TILES.tile, flowerSvg = TILES.flower;
+
+/* state */
+const SAMPLE = { tiles: [0, 1, 2, 12, 13, 14, 24, 25, 26, 19, 20, 21, 4, 4], win: 11, melds: [{ k: 't', t: 31 }], flowers: [1], sample: true };
+const EMPTY = () => ({ tiles: [], win: -1, melds: [], flowers: [] });
+const ROUND = () => ({ self: true, seat: 0, wind: 0, ready: '', readyN: 0, jishi: false, shiding: false, paoma: false, speed: '', haidi: false, hedi: false, qiang: false, multi: 0, back: 0, hua: 0, gang: 0, red: 1, pays: false, streak: 0, extra: {} });
+let hand = SAMPLE, round = ROUND(), mode = 'hand', sel = null, past = [], owed = ['', '', ''], rules = { v: {}, s: {}, custom: [] };
+const MODES = [['hand', '手牌', '撳牌加入手牌，最後加嗰隻當係糊牌。'], ['s', '上', '撳順子最細嗰隻，例如 345 就撳 3。'], ['t', '碰', '撳你碰咗嗰隻牌。'], ['g', '明槓', '撳你明槓咗嗰隻牌。'], ['a', '暗槓', '撳你暗槓咗嗰隻牌。']];
+const room = () => 17 - 3 * hand.melds.length - hand.tiles.length;
+const used = () => MJ.tally(hand.tiles.concat(hand.melds.flatMap(m => m.k === 's' ? [m.t, m.t + 1, m.t + 2] : Array(m.k === 't' ? 3 : 4).fill(m.t))));
+const fits = (t, u) => mode === 'hand' ? room() > 0 && u[t] < 4 : room() >= 3 && (mode === 's' ? MJ.canSeq(t) && [0, 1, 2].every(i => u[t + i] < 4) : u[t] <= (mode === 't' ? 1 : 0));
+
+function change(fn) { past.push(JSON.stringify(hand)); if (past.length > 60) past.shift(); hand = JSON.parse(JSON.stringify(hand)); fn(hand); sel = null; draw(); }
+const freshIfSample = () => { if (hand.sample) { past.push(JSON.stringify(hand)); hand = EMPTY(); round = { ...ROUND(), seat: round.seat, wind: round.wind }; } };
+function engineRound() { return { ...round, dealer: round.seat === 0 ? 'won' : round.pays ? 'pays' : 'no' }; }
+
+const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-set="${key}" data-v='${JSON.stringify(v)}' aria-pressed="${round[key] === v}">${l}</button>`).join('')}</div>`;
+const chip = (key, l, on = true, off = false) => `<button data-set="${key}" data-v='${JSON.stringify(round[key] === on ? off : on)}' aria-pressed="${round[key] === on}">${l}</button>`;
+const stepper = (key, l, n, max) => `<span class="step"><span>${l}</span><button data-step="${esc(key)}" data-d="-1" aria-label="${l} 減">−</button><b>${n}</b><button data-step="${esc(key)}" data-d="1" data-max="${max}" aria-label="${l} 加">+</button></span>`;
+
+function drawHand() {
+  const order = hand.tiles.map((t, i) => [t, i]).sort((a, b) => a[0] - b[0]);
+  const btn = (t, i) => `<button class="tile${sel === 'h' + i ? ' sel' : ''}" data-sel="h${i}" aria-label="${nameOf(t)}${i === hand.win ? '，糊牌' : ''}">${tileSvg(t)}</button>`;
+  $('hand').innerHTML = hand.melds.map((m, i) => `<button class="meld${sel === 'm' + i ? ' sel' : ''}" data-sel="m${i}" aria-label="${MODES.find(x => x[0] === m.k)[1]} ${nameOf(m.t)}">${(m.k === 's' ? [m.t, m.t + 1, m.t + 2] : Array(m.k === 't' ? 3 : 4).fill(m.t)).map(t => `<span>${tileSvg(t)}</span>`).join('')}<small>${MODES.find(x => x[0] === m.k)[1]}</small></button>`).join('')
+    + order.filter(o => o[1] !== hand.win).map(o => btn(...o)).join('')
+    + (hand.tiles[hand.win] != null ? `<span class="won"><i>糊</i>${btn(hand.tiles[hand.win], hand.win)}</span>` : '')
+    + hand.flowers.map((f, i) => `<button class="tile" data-flower="${f}" aria-label="攞走花牌 ${FLO[f]}" ${i ? '' : 'style="margin-left:10px"'}>${flowerSvg(f)}</button>`).join('')
+    || '<span>撳下面啲牌開始入手牌</span>';
+  const a = [];
+  if (sel?.[0] === 'h') { if (+sel.slice(1) !== hand.win) a.push('<button class="btn go" data-act="win">糊呢隻</button>'); a.push('<button class="btn" data-act="remove">攞走呢隻</button>'); }
+  else if (sel) a.push('<button class="btn" data-act="remove">攞走呢組</button>');
+  a.push(`<button class="btn" data-act="undo" ${past.length ? '' : 'disabled'}>還原上一步</button>`, '<button class="btn" data-act="clear">新一鋪</button>');
+  $('acts').innerHTML = a.join('');
+}
+function drawPad() {
+  const u = used(), m = MODES.find(x => x[0] === mode);
+  $('mode').innerHTML = MODES.map(([k, z]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${z}</button>`).join('');
+  $('modehelp').textContent = m[2];
+  const b = t => `<button class="tile" data-add="${t}" aria-label="加 ${nameOf(t)}" ${hand.sample || fits(t, u) ? '' : 'disabled'}>${tileSvg(t)}</button>`;
+  $('pad').innerHTML = Array.from({ length: 34 }, (_, t) => b(t)).join('') + '<span class="gap"></span>'
+    + [0, 1, 2, 3, 4, 5, 6, 7].map(f => `<button class="tile${hand.flowers.includes(f) ? ' on' : ''}" data-flower="${f}" aria-pressed="${hand.flowers.includes(f)}" aria-label="花牌 ${FLO[f]}">${flowerSvg(f)}</button>`).join('');
+}
+function drawRound() {
+  const winds = [[0, '東'], [1, '南'], [2, '西'], [3, '北']], s = round.self;
+  $('round').innerHTML = `<h2>點樣糊</h2>${seg('self', [[false, '食糊'], [true, '自摸']])}
+  <h3>你嘅門風（東即係莊家）</h3>${seg('seat', winds)}<h3>圈風</h3>${seg('wind', winds)}
+  <h3>莊</h3><div class="chips">${!s && round.seat ? chip('pays', '莊家出銃') : ''}${stepper('streak', '連莊', round.streak, 30)}</div>
+  <h3>叮牌</h3>${seg('ready', [['', '冇叮'], ['ting', '叮'], ['tian', '天叮'], ['di', '地叮']])}
+  ${round.ready ? `<div class="chips" style="margin-top:8px">${chip('jishi', '叮即')}${chip('paoma', '跑馬')}${[[4, '四子叮'], [7, '七子叮'], [10, '十子叮']].map(([v, l]) => chip('readyN', l, v, 0)).join('')}</div>` : ''}
+  <h3>快糊</h3><div class="chips">${[['sizi', '四子內'], ['qizi', '七子內'], ['shizi', '十子內'], ...(s ? (round.seat ? [] : [['tianhu', '天糊']]) : (round.seat ? [['dihu', '地糊']] : [])), ['renhu', '人糊']].map(([v, l]) => chip('speed', l, v, '')).join('')}</div>
+  <h3>特別情況</h3><div class="chips">${s ? chip('haidi', '海底撈月') + chip('back', '反雙響', 2, 0) + chip('back', '反三響', 3, 0) + stepper('hua', '花摸', round.hua, 8) + stepper('gang', '槓摸', round.gang, 5)
+    : chip('multi', '雙響', 2, 0) + chip('multi', '三響', 3, 0) + chip('hedi', '河底撈魚') + chip('qiang', '搶槓') + chip('shiding', '食叮')}</div>
+  <h3>全紅骰</h3>${seg('red', [[1, '冇'], [1.5, '全紅 ×1.5'], [2, '圍骰 ×2']])}
+  ${rules.custom.length ? `<h3>自訂番種</h3><div class="chips">${rules.custom.map(x => stepper('x:' + x.id, esc(x.name), round.extra[x.id] | 0, 20)).join('')}</div>` : ''}`;
+}
+function tidyRound() {
+  const s = round.self, r = round;
+  if ((r.speed === 'tianhu' && (!s || r.seat)) || (r.speed === 'dihu' && (s || !r.seat))) r.speed = '';
+  if (r.seat === 0 || s) r.pays = false;
+}
+let res;
+function drawResult() {
+  tidyRound();
+  res = MJ.score(hand, engineRound(), rules);
+  const n = room();
+  $('status').textContent = hand.sample ? '呢手係示範，撳下面任何一隻牌就開始入你自己嗰手。' : res.ok ? '糊得！想改糊邊隻，就撳嗰隻牌。' : n > 0 ? `仲差 ${n} 隻牌` : '呢手牌糊唔到，撳隻牌可以攞走佢。';
+  if (!res.ok) {
+    $('out').innerHTML = `<div class="wait"><p>${n > 0 ? '入齊 17 隻牌就會計番，一組槓當三隻。' : '砌唔到五組加一對眼，亦唔係特別牌型。'}</p></div>`;
+    $('bar-l').textContent = n > 0 ? '仲差' : '糊唔到'; $('bar-r').textContent = n > 0 ? n + ' 隻' : ''; return;
+  }
+  const list = res.rows.map(r => `<li><span><strong>${esc(r.name)}${r.n > 1 ? ' ×' + r.n : ''}</strong><small>${esc(MJ.FAN[r.id]?.[2] || '自訂番種')}</small></span><b>${r.fan}</b></li>`);
+  if (res.bonus) list.push(`<li><span><strong>莊${round.streak ? ' 連' + round.streak : ''}</strong><small>莊家有份輸贏先計</small></span><b>${res.bonus}</b></li>`);
+  if (round.red > 1) list.push(`<li><span><strong>全紅骰</strong><small>總番數再乘</small></span><b>×${round.red}</b></li>`);
+  $('out').innerHTML = `<div class="sum"><div class="big">${res.total}<span>番</span></div><p>呢鋪一共收 <strong>${money(res.win)}</strong>${round.self && round.seat ? '。莊家要俾多啲，睇下面。' : ''}</p></div>
+  <ul class="list">${list.join('')}</ul>
+  <h3>邊個俾錢，同埋拉幾多</h3><p class="note">如果之前已經拉緊，填返嗰家之前欠幾多。</p>
+  ${res.pay.map(([w, a], i) => `<div class="pay"><label for="owed${i}">${w}俾 <strong>${money(a)}</strong><br><span class="note">之前欠（$）</span></label><input id="owed${i}" inputmode="decimal" value="${esc(owed[i])}"><output id="pull${i}"></output></div>`).join('')}`;
+  $('bar-l').textContent = '一共收 ' + money(res.win); $('bar-r').textContent = res.total + ' 番';
+  drawPull();
+}
+function drawPull() {
+  if (!res.ok) return;
+  res.pay.forEach(([, a], i) => { const o = parseFloat(owed[i]); $('pull' + i).textContent = o > 0 ? `拉：${money(o)} × 1.5 + ${money(a)} = ${money(MJ.pull(o, a))}。如果之後踢半，就俾 ${money(MJ.kick(MJ.pull(o, a)))}。` : ''; });
+}
+function draw() { drawHand(); drawPad(); drawResult(); drawRound(); keep(); }
+function keep() { store.set('mj-hand', { hand, round, mode, owed }); window.claude?.hot?.snapshot?.(() => ({ hand, round, mode, owed })); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.add) {
+    const t = +d.add; freshIfSample(); if (!fits(t, used())) { draw(); return; }
+    change(h => { if (mode === 'hand') { h.tiles.push(t); h.win = h.tiles.length - 1; } else h.melds.push({ k: mode, t }); });
+    if (mode !== 'hand' && room() < 3) { mode = 'hand'; draw(); }
+  } else if (d.flower) { freshIfSample(); const f = +d.flower; change(h => { h.flowers = h.flowers.includes(f) ? h.flowers.filter(x => x !== f) : [...h.flowers, f].sort(); }); }
+  else if (d.sel) { sel = sel === d.sel ? null : d.sel; drawHand(); }
+  else if (d.mode) { mode = d.mode; drawPad(); keep(); }
+  else if (d.set) { round[d.set] = JSON.parse(d.v); draw(); }
+  else if (d.step) {
+    const k = d.step, up = v => Math.max(0, Math.min(+(d.max || 99), v + +d.d));
+    if (k.startsWith('x:')) round.extra[k.slice(2)] = up(round.extra[k.slice(2)] | 0); else round[k] = up(round[k]);
+    draw();
+  } else if (d.act === 'win') { const i = +sel.slice(1); change(h => { h.win = i; delete h.sample; }); }
+  else if (d.act === 'remove') {
+    const i = +sel.slice(1), k = sel[0];
+    change(h => { delete h.sample; if (k === 'm') h.melds.splice(i, 1); else { h.tiles.splice(i, 1); if (h.win === i) h.win = h.tiles.length - 1; else if (h.win > i) h.win--; } });
+  } else if (d.act === 'undo') { hand = JSON.parse(past.pop()); sel = null; draw(); }
+  else if (d.act === 'clear') { past.push(JSON.stringify(hand)); hand = EMPTY(); sel = null; mode = 'hand'; owed = ['', '', '']; round = { ...ROUND(), seat: round.seat, wind: round.wind, streak: round.streak }; draw(); }
+  else if (d.del) { rules.custom = rules.custom.filter(x => x.id !== d.del); delete round.extra[d.del]; edited(); drawCustom(); }
+});
+$('out').addEventListener('input', e => { const i = e.target.id.slice(4); owed[i] = e.target.value; drawPull(); keep(); });
+$('jump').onclick = () => { location.hash === '#rules' ? show('calc') : 0; $('result').scrollIntoView(); };
+
+/* views */
+function show(v) {
+  const r = v === 'rules'; $('calc').hidden = $('table').hidden = $('bar').hidden = r; $('rules').hidden = !r;
+  $('tab-calc').setAttribute('aria-pressed', !r); $('tab-rules').setAttribute('aria-pressed', r);
+}
+$('tab-calc').onclick = () => { location.hash = 'calculate'; show('calc'); scrollTo(0, 0); };
+$('tab-rules').onclick = () => { location.hash = 'rules'; show('rules'); scrollTo(0, 0); };
+const route = () => show(location.hash === '#rules' ? 'rules' : 'calc');
+addEventListener('hashchange', route);
+
+/* house rules */
+const val = id => rules.v[id] ?? MJ.DEF[id];
+function drawCustom() {
+  $('custom').innerHTML = rules.custom.map(x => `<div class="rule"><span><strong>${esc(x.name)}</strong><small>每次 ${x.fan} 番</small></span><button class="btn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">刪除</button></div>`).join('');
+}
+function drawRules() {
+  for (const k in MJ.SETTINGS) $('s-' + k).value = rules.s[k] ?? MJ.SETTINGS[k];
+  drawCustom();
+  $('table-rules').innerHTML = MJ.GROUPS.map(([z, rows]) => `<section><h3>${z}</h3>${rows.map(([id, n, d]) => `<div class="rule" data-q="${esc((n + ' ' + d).toLowerCase())}"><label for="f-${id}"><strong>${n}</strong><small>${d}</small></label><input id="f-${id}" data-fan="${id}" inputmode="numeric" value="${val(id)}"></div>`).join('')}</section>`).join('');
+  document.querySelectorAll('[data-fan]').forEach(mark); filter();
+}
+const mark = i => { const v = val(i.dataset.fan), c = i.closest('.rule').classList; c.toggle('mod', v !== MJ.DEF[i.dataset.fan]); c.toggle('off', v === 0); };
+function filter() {
+  const q = $('find').value.trim().toLowerCase();
+  document.querySelectorAll('#table-rules section').forEach(s => { let any = false; s.querySelectorAll('.rule').forEach(r => { r.hidden = !r.dataset.q.includes(q); any ||= !r.hidden; }); s.hidden = !any; });
+}
+$('find').oninput = filter;
+const number = s => /^\s*\d+(\.\d+)?\s*$/.test(s) ? +s : null;
+$('edit').addEventListener('input', e => {
+  const i = e.target, n = number(i.value);
+  if (i.dataset.fan) { if (n === null) return; if (n === MJ.DEF[i.dataset.fan]) delete rules.v[i.dataset.fan]; else rules.v[i.dataset.fan] = n; mark(i); edited(); }
+  else if (i.id.startsWith('s-')) { if (n === null) return; rules.s[i.id.slice(2)] = n; edited(); }
+});
+$('edit').addEventListener('change', e => { const i = e.target; if (number(i.value) !== null) return; if (i.dataset.fan) i.value = val(i.dataset.fan); else if (i.id.startsWith('s-')) i.value = rules.s[i.id.slice(2)] ?? MJ.SETTINGS[i.id.slice(2)]; });
+$('new-add').onclick = () => {
+  const name = $('new-name').value.trim(), fan = number($('new-fan').value);
+  if (!name || fan === null) { say('番種名同番數都要填。'); return; }
+  rules.custom.push({ id: 'c' + Date.now().toString(36), name: name.slice(0, 40), fan }); $('new-name').value = $('new-fan').value = ''; edited(); drawCustom();
+};
+let armed = 0;
+$('reset').onclick = () => {
+  if (Date.now() - armed > 5000) { armed = Date.now(); $('reset').textContent = '再撳一次就全部還原'; setTimeout(() => { $('reset').textContent = '還原做原本番數'; }, 5000); return; }
+  armed = 0; rules.v = {}; rules.s = {}; $('reset').textContent = '還原做原本番數'; edited(); drawRules();
+};
+
+/* saving: the artifact's database when it is there, with a copy on this device */
+const say = t => { $('sync').textContent = t; };
+const clean = d => ({ v: Object.fromEntries(Object.entries(d?.v || {}).filter(([k, n]) => k in MJ.DEF && Number.isFinite(n))), s: Object.fromEntries(Object.entries(d?.s || {}).filter(([k, n]) => k in MJ.SETTINGS && Number.isFinite(n))), custom: (Array.isArray(d?.custom) ? d.custom : []).filter(x => x && typeof x.name === 'string' && Number.isFinite(x.fan)).map(x => ({ id: String(x.id), name: x.name, fan: x.fan })) });
+const flat = r => JSON.stringify([Object.entries(r.v).sort(), Object.entries(r.s).sort(), r.custom.map(x => [x.id, x.name, x.fan])]);
+let ref = null, timer = 0, busy = false, dirty = false, last = null;
+function edited() { store.set('mj-rules', rules); draw(); if (!ref) return; dirty = true; say('儲存緊…'); clearTimeout(timer); timer = setTimeout(save, 700); }
+async function save() {
+  if (busy || !dirty) return; busy = true; dirty = false;
+  try { await ref.set(JSON.parse(JSON.stringify(rules))); if (!dirty) say('儲存咗。用第二部機開呢頁都會見到。'); }
+  catch (e) {
+    if (e?.code === 'invalid_argument' && last) { rules = clean(last); store.set('mj-rules', rules); drawRules(); draw(); say('得呢頁嘅主人先改到番表。'); }
+    else say('未儲存到上網，暫時記住喺呢部機。再改一次就會再試。');
+  }
+  busy = false; if (dirty) save();
+}
+async function connect() {
+  let wait = setTimeout(() => say('仲搵緊你儲存咗嘅番表，暫時用住呢部機上次嗰份。'), 10000);
+  const local = t => { clearTimeout(wait); ref = null; $('edit').disabled = false; say(t); };
+  let db = null; try { db = await window.claude?.use?.('db'); } catch {}
+  if (!db) { local(window.claude ? '改動只會記喺呢部機。登入 Claude 就可以喺第二部機都用到。' : '改完自動儲存，只會記喺呢部機。'); return; }
+  const doc = db.doc('rules/house');
+  doc.onSnapshot(s => {
+    if (s.metadata.fromCache && !s.exists) return;
+    if (!s.metadata.fromCache) { clearTimeout(wait); if (!ref) { ref = doc; $('edit').disabled = false; say(s.exists ? '載入咗你嘅番表，改完會自動儲存。' : '用緊原本番數，改完會自動儲存。'); } }
+    if (busy || dirty || s.metadata.hasPendingWrites) return;
+    last = s.data() || {}; const next = clean(last);
+    if (flat(next) !== flat(rules)) { rules = next; store.set('mj-rules', rules); drawRules(); draw(); }
+  }, () => local('暫時攞唔到儲存咗嘅番表，改動會記喺呢部機。'));
+}
+
+/* reference lists */
+$('cash').innerHTML = [['暗槓', '第一個每家收 1 底，之後每個加 1 底'], ['大明槓', '收打嗰家 1 底'], ['補槓', '每家收半底'], ['圍骰', '每家收 1 底'], ['一二三骰', '賠每家 1 底'], ['追打字牌／非字牌', '賠每家 1 底／2 底'], ['自追字牌／非字牌', '每家收 1 底／2 底'], ['一台草', '每家收半底'], ['一台花', '每家收 1 底'], ['七搶一', '被搶嗰家賠 50 番'], ['一搶七', '被搶嗰家賠 25 番'], ['八仙過海', '每家賠 100 番'], ['詐糊', '賠每家 100 番']].map(([a, b]) => `<li><span><strong>${a}</strong><small>${b}</small></span></li>`).join('');
+$('reads').innerHTML = ['莊計 1 番，每次連莊再加 2 番。番表冇寫呢個數。',
+  '雙響計 10 番，番表原本係 5 番。',
+  '嚦咕三元由 30 番起、嚦咕三風由 20 番起，之後每多一隻加 15 番同 10 番，跟番表例子計。',
+  '一台花計 10 番，代替嗰四隻花嘅番，由番表嘅「13/14 番」推算出嚟。',
+  '食糊先至砌成嘅刻子唔算暗刻，所有槓都當暗刻。',
+  '食糊先至砌成嘅順子，仲係當暗。',
+  '用番子做眼嘅假平糊唔計番。',
+  '有八歸、十二歸四嘅時候，四歸二呢啲照加；四般高就唔再加。',
+  '八歸四同十二歸四唔需要相連都計。',
+  '半求人、全求人同間間糊單吊，照計獨獨。',
+  '藍一色當係 8 筒、東南西北同白。',
+  '食叮番表寫 5 番但冇解釋，所以做咗個掣俾你自己決定幾時用。',
+  '不搭三相逢同不搭雜龍當暗計 30 番，除非食糊嗰隻係其中一隻數字牌。',
+  '大明槓後自摸只收一家，要自己睇返嗰家嗰行。'].map(t => `<li>${t}</li>`).join('');
+
+/* start */
+function start(d) {
+  const kept = d?.hand ? d : store.get('mj-hand');
+  if (kept?.hand?.tiles) { hand = kept.hand; round = { ...ROUND(), ...kept.round }; mode = kept.mode || 'hand'; owed = kept.owed || owed; }
+  rules = clean(store.get('mj-rules')); drawRules(); route(); draw(); connect();
+}
+const hot = window.claude?.hot; if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
