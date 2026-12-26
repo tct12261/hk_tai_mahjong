@@ -56,6 +56,7 @@ p{margin:6px 0;max-width:68ch}
 .btn:disabled{opacity:.45}
 .btn.go{background:var(--slab)!important;color:#fff;border-color:transparent;font-weight:600}
 .board{color:#fff;padding-top:14px}.board .note{color:light-dark(#d5e8df,#a9c4b8)}
+#picks{display:flex;gap:8px;margin-top:8px}#picks button{flex:0 1 124px;display:flex;gap:2px;border:0;border-radius:12px;padding:8px 7px 7px;background:var(--deep)}#picks span{flex:1}#picks svg{display:block;width:100%}#picks .me svg{outline:3px solid #ff6f68;border-radius:5px}
 .pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px 4px;margin-top:10px}
 .pad .tile{width:100%}
 .pad .tile:disabled{opacity:.34}
@@ -111,6 +112,7 @@ html{scroll-padding-top:12px}
   <div class="cols"><div>
     <div class="board"><div class="seg" id="mode" role="group" aria-label="加牌方式"></div>
     <p class="note" id="modehelp"></p>
+    <div id="picks" role="group" aria-label="揀順子" hidden></div>
     <div class="pad" id="pad"></div></div>
     <div class="card" id="round"></div>
   </div><div>
@@ -170,13 +172,15 @@ const tileSvg = TILES.tile, flowerSvg = TILES.flower;
 const SAMPLE = { tiles: [0, 1, 2, 12, 13, 14, 24, 25, 26, 19, 20, 21, 4, 4], win: 11, melds: [{ k: 't', t: 31 }], flowers: [1], sample: true };
 const EMPTY = () => ({ tiles: [], win: -1, melds: [], flowers: [] });
 const ROUND = () => ({ self: true, seat: 0, wind: 0, ready: '', readyN: 0, jishi: false, shiding: false, paoma: false, speed: '', haidi: false, hedi: false, qiang: false, multi: 0, back: 0, hua: 0, gang: 0, red: 1, pays: false, streak: 0, extra: {} });
-let hand = SAMPLE, round = ROUND(), mode = 'hand', sel = null, past = [], owed = ['', '', ''], rules = { v: {}, s: {}, custom: [] };
-const MODES = [['hand', '手牌', '撳牌加入手牌，最後加嗰隻當係糊牌。'], ['s', '上', '撳順子最細嗰隻，例如 345 就撳 3。'], ['t', '碰', '撳你碰咗嗰隻牌。'], ['g', '明槓', '撳你明槓咗嗰隻牌。'], ['a', '暗槓', '撳你暗槓咗嗰隻牌。']];
+let hand = SAMPLE, round = ROUND(), mode = 'hand', sel = null, pick = null, past = [], owed = ['', '', ''], rules = { v: {}, s: {}, custom: [] };
+const MODES = [['hand', '手牌', '撳牌加入手牌，最後加嗰隻當係糊牌。'], ['s', '上', '撳順子入面任何一隻牌，再揀係邊組順子。'], ['t', '碰', '撳你碰咗嗰隻牌。'], ['g', '明槓', '撳你明槓咗嗰隻牌。'], ['a', '暗槓', '撳你暗槓咗嗰隻牌。']];
 const room = () => 17 - 3 * hand.melds.length - hand.tiles.length;
 const used = () => MJ.tally(hand.tiles.concat(hand.melds.flatMap(m => m.k === 's' ? [m.t, m.t + 1, m.t + 2] : Array(m.k === 't' ? 3 : 4).fill(m.t))));
-const fits = (t, u) => mode === 'hand' ? room() > 0 && u[t] < 4 : room() >= 3 && (mode === 's' ? MJ.canSeq(t) && [0, 1, 2].every(i => u[t + i] < 4) : u[t] <= (mode === 't' ? 1 : 0));
+// Every sequence that holds tile t and still has tiles left, by its lowest tile.
+const runs = (t, u) => t > 26 ? [] : [t - 2, t - 1, t].filter(a => a >= 0 && MJ.suit(a) === MJ.suit(t) && MJ.canSeq(a) && [0, 1, 2].every(i => u[a + i] < 4));
+const fits = (t, u) => mode === 'hand' ? room() > 0 && u[t] < 4 : room() >= 3 && (mode === 's' ? runs(t, u).length > 0 : u[t] <= (mode === 't' ? 1 : 0));
 
-function change(fn) { past.push(JSON.stringify(hand)); if (past.length > 60) past.shift(); hand = JSON.parse(JSON.stringify(hand)); fn(hand); sel = null; draw(); }
+function change(fn) { past.push(JSON.stringify(hand)); if (past.length > 60) past.shift(); hand = JSON.parse(JSON.stringify(hand)); fn(hand); sel = pick = null; draw(); }
 const freshIfSample = () => { if (hand.sample) { past.push(JSON.stringify(hand)); hand = EMPTY(); round = { ...ROUND(), seat: round.seat, wind: round.wind }; } };
 function engineRound() { return { ...round, dealer: round.seat === 0 ? 'won' : round.pays ? 'pays' : 'no' }; }
 
@@ -201,7 +205,10 @@ function drawHand() {
 function drawPad() {
   const u = used(), m = MODES.find(x => x[0] === mode);
   $('mode').innerHTML = MODES.map(([k, z]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${z}</button>`).join('');
-  $('modehelp').textContent = m[2];
+  const opts = mode === 's' && pick !== null && room() >= 3 ? runs(pick, u) : [];
+  $('modehelp').textContent = opts.length ? `${nameOf(pick)}係邊組順子？` : m[2];
+  $('picks').hidden = !opts.length;
+  $('picks').innerHTML = opts.map(a => `<button data-run="${a}" aria-label="上 ${[0, 1, 2].map(i => nameOf(a + i)).join(' ')}">${[0, 1, 2].map(i => `<span${a + i === pick ? ' class="me"' : ''}>${tileSvg(a + i)}</span>`).join('')}</button>`).join('');
   const b = t => `<button class="tile" data-add="${t}" aria-label="加 ${nameOf(t)}" ${hand.sample || fits(t, u) ? '' : 'disabled'}>${tileSvg(t)}</button>`;
   $('pad').innerHTML = Array.from({ length: 34 }, (_, t) => b(t)).join('') + '<span class="gap"></span>'
     + [0, 1, 2, 3, 4, 5, 6, 7].map(f => `<button class="tile${hand.flowers.includes(f) ? ' on' : ''}" data-flower="${f}" aria-pressed="${hand.flowers.includes(f)}" aria-label="花牌 ${FLO[f]}">${flowerSvg(f)}</button>`).join('');
@@ -253,13 +260,14 @@ function keep() { store.set('mj-hand', { hand, round, mode, owed }); window.clau
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.add) {
-    const t = +d.add; freshIfSample(); if (!fits(t, used())) { draw(); return; }
+  if (d.add || d.run) {
+    let t = +(d.add || d.run); freshIfSample(); if (!d.run && !fits(t, used())) { pick = null; draw(); return; }
+    if (d.add && mode === 's') { const r = runs(t, used()); if (r.length > 1) { pick = t; draw(); return; } t = r[0]; }
     change(h => { if (mode === 'hand') { h.tiles.push(t); h.win = h.tiles.length - 1; } else h.melds.push({ k: mode, t }); });
     if (mode !== 'hand' && room() < 3) { mode = 'hand'; draw(); }
   } else if (d.flower) { freshIfSample(); const f = +d.flower; change(h => { h.flowers = h.flowers.includes(f) ? h.flowers.filter(x => x !== f) : [...h.flowers, f].sort(); }); }
   else if (d.sel) { sel = sel === d.sel ? null : d.sel; drawHand(); }
-  else if (d.mode) { mode = d.mode; drawPad(); keep(); }
+  else if (d.mode) { mode = d.mode; pick = null; drawPad(); keep(); }
   else if (d.set) { round[d.set] = JSON.parse(d.v); draw(); }
   else if (d.step) {
     const k = d.step, up = v => Math.max(0, Math.min(+(d.max || 99), v + +d.d));
@@ -269,8 +277,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'remove') {
     const i = +sel.slice(1), k = sel[0];
     change(h => { delete h.sample; if (k === 'm') h.melds.splice(i, 1); else { h.tiles.splice(i, 1); if (h.win === i) h.win = h.tiles.length - 1; else if (h.win > i) h.win--; } });
-  } else if (d.act === 'undo') { hand = JSON.parse(past.pop()); sel = null; draw(); }
-  else if (d.act === 'clear') { past.push(JSON.stringify(hand)); hand = EMPTY(); sel = null; mode = 'hand'; owed = ['', '', '']; round = { ...ROUND(), seat: round.seat, wind: round.wind, streak: round.streak }; draw(); }
+  } else if (d.act === 'undo') { hand = JSON.parse(past.pop()); sel = pick = null; draw(); }
+  else if (d.act === 'clear') { past.push(JSON.stringify(hand)); hand = EMPTY(); sel = pick = null; mode = 'hand'; owed = ['', '', '']; round = { ...ROUND(), seat: round.seat, wind: round.wind, streak: round.streak }; draw(); }
   else if (d.del) { rules.custom = rules.custom.filter(x => x.id !== d.del); delete round.extra[d.del]; edited(); drawCustom(); }
 });
 $('out').addEventListener('input', e => { const i = e.target.id.slice(4); owed[i] = e.target.value; drawPull(); keep(); });
