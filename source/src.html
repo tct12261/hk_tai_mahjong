@@ -94,6 +94,14 @@ input{border:1px solid var(--line);background:var(--card);border-radius:10px;min
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 html{scroll-padding-top:12px}
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}
+#fx i{position:absolute;left:50%;top:46%;width:26px;display:block}
+#fx .coin{height:26px;border-radius:50%;background:#ffd45e;border:3px solid #d99a1c;display:grid;place-items:center}
+#fx .coin::after{content:"";width:7px;height:7px;background:#b87a10}
+#fx .mj{width:38px}#fx svg{display:block;width:100%}
+#fx b{position:absolute;left:50%;top:40%;white-space:nowrap;font-size:clamp(30px,10vw,64px);line-height:1.1;font-weight:900;color:#ffe08a;background:var(--slab);border:4px solid #ffd45e;border-radius:18px;padding:12px 24px;box-shadow:0 10px 40px #0009;translate:-50% -50%}
+.hot .big,.hot #bar-r{color:#ffe08a}
+.hot.sum,.hot button{box-shadow:0 0 0 3px #ffd45e,0 4px 18px #0007}
 </style>
 </head>
 <body>
@@ -150,6 +158,7 @@ html{scroll-padding-top:12px}
   <ul id="reads"></ul></div>
 </main>
 
+<div id="fx" aria-hidden="true"></div>
 <div class="bar" id="bar"><button id="jump"><span id="bar-l"></span><b id="bar-r"></b></button></div>
 
 <script>
@@ -229,7 +238,28 @@ function tidyRound() {
   if ((r.speed === 'tianhu' && (!s || r.seat)) || (r.speed === 'dihu' && (s || !r.seat))) r.speed = '';
   if (r.seat === 0 || s) r.pays = false;
 }
-let res;
+let res, tier = null;
+/* a small show at 100 番, a bigger one at 200 */
+function celebrate(big) {
+  const fx = $('fx'), mine = document.createElement('div'); fx.replaceChildren(mine);
+  const title = document.createElement('b'); title.textContent = big ? '勁！過二百番！' : '過百番！'; mine.append(title);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, time = big ? 2600 : 1700;
+  setTimeout(() => mine.remove(), time);
+  if (calm || !title.animate) return;
+  title.animate([{ transform: 'scale(.3) rotate(-8deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(2deg)', opacity: 1, offset: .14 }, { transform: 'none', opacity: 1, offset: .22 }, { transform: 'none', opacity: 1, offset: .8 }, { transform: 'scale(.92)', opacity: 0 }], { duration: time, easing: 'ease-out', fill: 'forwards' });
+  for (let i = 0, n = big ? 46 : 18; i < n; i++) {
+    const e = document.createElement('i'), tile = big && i % 3 === 0; e.className = tile ? 'mj' : 'coin';
+    if (tile) e.innerHTML = TILES.tile(31 + i % 9 / 3); mine.prepend(e);
+    const a = Math.random() * Math.PI * 2, r = (big ? 130 : 90) + Math.random() * (big ? 190 : 110), x = Math.cos(a) * r, y = Math.sin(a) * r - 60, spin = Math.random() * 720 - 360;
+    e.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${spin / 2}deg)`, opacity: 1, offset: .4, easing: 'ease-in' }, { transform: `translate(calc(-50% + ${x * 1.25}px),${innerHeight * .7}px) rotate(${spin}deg)`, opacity: 0 }], { duration: time - 200 - Math.random() * 300, delay: Math.random() * 180, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' });
+  }
+}
+function cheer() {
+  const now = !res.ok ? 0 : res.total >= 200 ? 2 : res.total >= 100 ? 1 : 0;
+  $('bar').classList.toggle('hot', now > 0); $('out').firstElementChild.classList.toggle('hot', now > 0);
+  if (tier !== null && now > tier) celebrate(now === 2); // not when a saved hand is reopened
+  tier = now;
+}
 function drawResult() {
   tidyRound();
   res = MJ.score(hand, engineRound(), rules);
@@ -253,7 +283,7 @@ function drawPull() {
   if (!res.ok) return;
   res.pay.forEach(([, a], i) => { const o = parseFloat(owed[i]); $('pull' + i).textContent = o > 0 ? `拉：${money(o)} × 1.5 + ${money(a)} = ${money(MJ.pull(o, a))}。如果之後踢半，就俾 ${money(MJ.kick(MJ.pull(o, a)))}。` : ''; });
 }
-function draw() { drawHand(); drawPad(); drawResult(); drawRound(); keep(); }
+function draw() { drawHand(); drawPad(); drawResult(); cheer(); drawRound(); keep(); }
 function keep() { store.set('mj-hand', { hand, round, mode, owed }); window.claude?.hot?.snapshot?.(() => ({ hand, round, mode, owed })); }
 
 document.addEventListener('click', e => {
